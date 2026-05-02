@@ -1,0 +1,18 @@
+{
+  "name": "@clawtrade/test-fixtures",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "seed": "node --loader ts-node/esm src/seed.ts"
+  },
+  "dependencies": {
+    "@clawtrade/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2"
+  }
+}

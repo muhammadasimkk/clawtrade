@@ -1,0 +1,22 @@
+{
+  "name": "@clawtrade/reconciler",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.js",
+  "types": "dist/main.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "node --loader ts-node/esm src/main.ts"
+  },
+  "dependencies": {
+    "@clawtrade/db": "workspace:*",
+    "@clawtrade/metrics": "workspace:*",
+    "@clawtrade/shared-types": "workspace:*",
+    "@clawtrade/validation": "workspace:*",
+    "fastify": "^5.2.1"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2"
+  }
+}

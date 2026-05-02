@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "baseUrl": ".",
+    "paths": {
+      "@clawtrade/config": ["packages/config/src/index.ts"],
+      "@clawtrade/db": ["packages/db/src/index.ts"],
+      "@clawtrade/logger": ["packages/logger/src/index.ts"],
+      "@clawtrade/metrics": ["packages/metrics/src/index.ts"],
+      "@clawtrade/risk-rules": ["packages/risk-rules/src/index.ts"],
+      "@clawtrade/shared-types": ["packages/shared-types/src/index.ts"],
+      "@clawtrade/test-fixtures": ["packages/test-fixtures/src/index.ts"],
+      "@clawtrade/validation": ["packages/validation/src/index.ts"],
+      "@clawtrade/venue-adapters": ["packages/venue-adapters/src/index.ts"]
+    },
+    "lib": ["ES2022"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "declaration": true,
+    "sourceMap": true,
+    "outDir": "dist",
+    "types": ["node"]
+  }
+}

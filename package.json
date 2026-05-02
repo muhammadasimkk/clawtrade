@@ -1,0 +1,23 @@
+{
+  "name": "clawtrade",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.11.0",
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel",
+    "lint": "turbo run lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prisma:generate": "pnpm --filter @clawtrade/db prisma generate",
+    "prisma:migrate": "pnpm --filter @clawtrade/db prisma migrate dev",
+    "seed": "pnpm --filter @clawtrade/test-fixtures seed"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "prisma": "^6.6.0",
+    "turbo": "^2.5.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
+}

@@ -1,0 +1,162 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: clawtrade
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  temporal:
+    image: temporalio/auto-setup:1.25.2
+    environment:
+      DB: postgresql
+      DB_PORT: 5432
+      POSTGRES_USER: postgres
+      POSTGRES_PWD: postgres
+      POSTGRES_SEEDS: postgres
+      DYNAMIC_CONFIG_FILE_PATH: config/dynamicconfig/development-sql.yaml
+    depends_on:
+      - postgres
+    ports:
+      - "7233:7233"
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - prometheus
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: apps/api-gateway/Dockerfile
+    env_file: .env.example
+    ports:
+      - "4000:4000"
+    depends_on:
+      - operator-api
+      - signal-engine
+
+  market-ingestor:
+    build:
+      context: .
+      dockerfile: apps/market-ingestor/Dockerfile
+    env_file:
+      - .env.example
+      - apps/market-ingestor/.env.example
+    ports:
+      - "4001:4001"
+    depends_on:
+      - postgres
+      - redis
+
+  signal-engine:
+    build:
+      context: .
+      dockerfile: apps/signal-engine/Dockerfile
+    env_file: .env.example
+    ports:
+      - "4002:4002"
+    depends_on:
+      - postgres
+      - redis
+
+  risk-engine:
+    build:
+      context: .
+      dockerfile: apps/risk-engine/Dockerfile
+    env_file:
+      - .env.example
+      - apps/risk-engine/.env.example
+    ports:
+      - "4003:4003"
+    depends_on:
+      - postgres
+
+  execution-router:
+    build:
+      context: .
+      dockerfile: apps/execution-router/Dockerfile
+    env_file:
+      - .env.example
+      - apps/execution-router/.env.example
+    ports:
+      - "4004:4004"
+    depends_on:
+      - postgres
+
+  reconciler:
+    build:
+      context: .
+      dockerfile: apps/reconciler/Dockerfile
+    env_file: .env.example
+    ports:
+      - "4005:4005"
+    depends_on:
+      - postgres
+
+  operator-api:
+    build:
+      context: .
+      dockerfile: apps/operator-api/Dockerfile
+    env_file:
+      - .env.example
+      - apps/operator-api/.env.example
+    ports:
+      - "4006:4006"
+    depends_on:
+      - postgres
+
+  agent-runtime:
+    build:
+      context: .
+      dockerfile: apps/agent-runtime/Dockerfile
+    env_file:
+      - .env.example
+      - apps/agent-runtime/.env.example
+    ports:
+      - "4007:4007"
+    depends_on:
+      - postgres
+
+  temporal-worker:
+    build:
+      context: .
+      dockerfile: apps/temporal-worker/Dockerfile
+    env_file:
+      - .env.example
+      - apps/temporal-worker/.env.example
+    depends_on:
+      - temporal
+
+  dashboard-web:
+    build:
+      context: .
+      dockerfile: apps/dashboard-web/Dockerfile
+    ports:
+      - "4008:4008"
+    depends_on:
+      - operator-api
+
+volumes:
+  postgres-data:

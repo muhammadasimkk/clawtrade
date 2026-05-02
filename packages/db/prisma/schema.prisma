@@ -1,0 +1,238 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("POSTGRES_URL")
+}
+
+enum TradingMode {
+  paper
+  live
+}
+
+enum SignalType {
+  momentum_breakout
+  mean_reversion
+  volatility_filter
+}
+
+enum RiskStatus {
+  approved
+  rejected
+}
+
+enum OrderStatus {
+  pending
+  accepted
+  filled
+  cancelled
+  rejected
+}
+
+enum IncidentSeverity {
+  low
+  medium
+  high
+  critical
+}
+
+model Venue {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  isPaper   Boolean       @default(true)
+  symbols   Symbol[]
+  snapshots MarketSnapshot[]
+  intents   TradeIntent[]
+  orders    Order[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+model Symbol {
+  id              String            @id @default(cuid())
+  venueId         String
+  venue           Venue             @relation(fields: [venueId], references: [id])
+  ticker          String
+  baseAsset       String
+  quoteAsset      String
+  marketSnapshots MarketSnapshot[]
+  signals         Signal[]
+  positions       Position[]
+  @@unique([venueId, ticker])
+}
+
+model MarketSnapshot {
+  id          String       @id @default(cuid())
+  venueId     String
+  symbolId    String
+  observedAt  DateTime
+  ticker      Float
+  candles     Json
+  orderBook   Json
+  fundingRate Json
+  venue       Venue        @relation(fields: [venueId], references: [id])
+  symbol      Symbol       @relation(fields: [symbolId], references: [id])
+  signals     Signal[]
+  auditEvents AuditEvent[]
+  createdAt   DateTime     @default(now())
+  @@index([symbolId, observedAt])
+}
+
+model Signal {
+  id               String         @id @default(cuid())
+  symbolId         String
+  marketSnapshotId String
+  strategy         SignalType
+  score            Float
+  confidence       Float
+  rationale        String
+  symbol           Symbol         @relation(fields: [symbolId], references: [id])
+  marketSnapshot   MarketSnapshot @relation(fields: [marketSnapshotId], references: [id])
+  intents          TradeIntent[]
+  auditEvents      AuditEvent[]
+  createdAt        DateTime       @default(now())
+  @@index([symbolId, createdAt])
+}
+
+model TradeIntent {
+  id             String          @id
+  venueId        String
+  signalId       String?
+  symbol         String
+  side           String
+  quantity       Float
+  limitPrice     Float?
+  leverage       Float
+  rationale      String
+  requestedMode  TradingMode
+  correlationId  String
+  venue          Venue           @relation(fields: [venueId], references: [id])
+  signal         Signal?         @relation(fields: [signalId], references: [id])
+  riskDecision   RiskDecision?
+  orders         Order[]
+  agentDecisions AgentDecision[]
+  auditEvents    AuditEvent[]
+  createdAt      DateTime
+  @@index([symbol, createdAt])
+}
+
+model RiskDecision {
+  id               String       @id @default(cuid())
+  intentId         String       @unique
+  status           RiskStatus
+  approvedQuantity Float
+  approvedMode     TradingMode
+  reasons          Json
+  correlationId    String
+  tradeIntent      TradeIntent  @relation(fields: [intentId], references: [id])
+  auditEvents      AuditEvent[]
+  createdAt        DateTime
+}
+
+model Order {
+  id              String       @id
+  venueId         String
+  intentId        String
+  symbol          String
+  side            String
+  quantity        Float
+  limitPrice      Float?
+  idempotencyKey  String       @unique
+  status          OrderStatus
+  externalOrderId String?
+  venue           Venue        @relation(fields: [venueId], references: [id])
+  tradeIntent     TradeIntent  @relation(fields: [intentId], references: [id])
+  fills           Fill[]
+  auditEvents     AuditEvent[]
+  createdAt       DateTime
+  updatedAt       DateTime     @updatedAt
+  @@index([symbol, status])
+}
+
+model Fill {
+  id        String   @id @default(cuid())
+  orderId   String
+  quantity  Float
+  price     Float
+  fee       Float    @default(0)
+  filledAt  DateTime
+  order     Order    @relation(fields: [orderId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Position {
+  id            String        @id @default(cuid())
+  symbolId      String
+  mode          TradingMode
+  quantity      Float
+  entryPrice    Float
+  markPrice     Float
+  unrealizedPnl Float
+  updatedAt     DateTime
+  symbol        Symbol        @relation(fields: [symbolId], references: [id])
+  auditEvents   AuditEvent[]
+  @@unique([symbolId, mode])
+}
+
+model Incident {
+  id            String           @id
+  severity      IncidentSeverity
+  category      String
+  summary       String
+  details       Json
+  correlationId String
+  resolvedAt    DateTime?
+  auditEvents   AuditEvent[]
+  createdAt     DateTime
+  @@index([severity, createdAt])
+}
+
+model AgentDecision {
+  id            String       @id @default(cuid())
+  tradeIntentId String?
+  agent         String
+  action        String
+  summary       String
+  confidence    Float
+  output        Json
+  correlationId String
+  tradeIntent   TradeIntent? @relation(fields: [tradeIntentId], references: [id])
+  createdAt     DateTime
+}
+
+model OperatorAction {
+  id            String   @id @default(cuid())
+  actor         String
+  action        String
+  payload       Json
+  correlationId String
+  createdAt     DateTime @default(now())
+}
+
+model AuditEvent {
+  id               String          @id @default(cuid())
+  actor            String
+  entityType       String
+  entityId         String
+  action           String
+  payload          Json
+  correlationId    String
+  marketSnapshotId String?
+  signalId         String?
+  tradeIntentId    String?
+  riskDecisionId   String?
+  orderId          String?
+  positionId       String?
+  incidentId       String?
+  marketSnapshot   MarketSnapshot? @relation(fields: [marketSnapshotId], references: [id])
+  signal           Signal?         @relation(fields: [signalId], references: [id])
+  tradeIntent      TradeIntent?    @relation(fields: [tradeIntentId], references: [id])
+  riskDecision     RiskDecision?   @relation(fields: [riskDecisionId], references: [id])
+  order            Order?          @relation(fields: [orderId], references: [id])
+  position         Position?       @relation(fields: [positionId], references: [id])
+  incident         Incident?       @relation(fields: [incidentId], references: [id])
+  createdAt        DateTime        @default(now())
+  @@index([entityType, entityId, createdAt])
+}

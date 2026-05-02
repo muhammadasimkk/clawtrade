@@ -1,0 +1,10 @@
+node_modules
+dist
+.turbo
+.env
+.env.local
+coverage
+.DS_Store
+*.log
+apps/**/dist
+packages/**/dist
